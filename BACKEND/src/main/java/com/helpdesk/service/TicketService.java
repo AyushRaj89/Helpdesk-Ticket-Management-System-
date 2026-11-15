@@ -2,6 +2,7 @@ package com.helpdesk.service;
 
 import com.helpdesk.dto.request.CreateTicketRequest;
 import com.helpdesk.dto.response.TicketResponse;
+import com.helpdesk.entity.Role;
 import com.helpdesk.entity.Ticket;
 import com.helpdesk.entity.TicketStatus;
 import com.helpdesk.entity.User;
@@ -101,6 +102,25 @@ public class TicketService {
 
         Ticket updatedTicket = ticketRepository.save(ticket);
 
+        return TicketResponse.fromTicket(updatedTicket);
+    }
+
+    public TicketResponse updateTicketStatus(Long ticketId, TicketStatus status, String email) {
+        Ticket ticket = ticketRepository.findById(ticketId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Ticket not found with id: " + ticketId));
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("User not found"));
+
+        if (user.getRole() == Role.AGENT && ticket.getAssignedAgent() != null && !ticket.getAssignedAgent().getId().equals(user.getId())) {
+            throw new IllegalArgumentException("You can only update status for tickets assigned to you");
+        }
+
+        ticket.setStatus(status);
+        Ticket updatedTicket = ticketRepository.save(ticket);
         return TicketResponse.fromTicket(updatedTicket);
     }
 }
